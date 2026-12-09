@@ -296,3 +296,61 @@ jobs:
           ../rubygems/script/run_https_reverse_proxy_nginx.sh -d &
           sleep 2
           script/run_client.sh -d
+
+  # Test installing signed gems with Bundler documented on the following page
+  # https://guides.rubygems.org/security/
+  signed-gem:
+    name: Signed gem
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby-version: ['4.0', 'head']
+    defaults:
+      run:
+        working-directory: bundler
+    steps:
+      - uses: actions/checkout@v4
+      - *setup-ruby
+      - uses: ./.github/actions/setup-openssl
+      - *install-expect
+
+      - name: Setup
+        run: ../rubygems/script/setup.sh
+
+      - *install-bundler-from-source
+
+      - name: Run HTTPS server and signed gem test
+        run: |
+          ../rubygems/script/run_https_server.rb &
+          sleep 3
+          script/test_signed_gems.sh
+
+  # Test installing signed gems with Bundler over the PQC single cert server
+  # https://guides.rubygems.org/security/
+  signed-gem-pqc-single:
+    name: Signed gem PQC single
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby-version: ['4.0', 'head']
+    defaults:
+      run:
+        working-directory: bundler
+    steps:
+      - uses: actions/checkout@v4
+      - *setup-ruby
+      - uses: ./.github/actions/setup-openssl
+      - *install-expect
+
+      - name: Setup
+        run: ../rubygems/script/setup.sh
+
+      - *install-bundler-from-source
+
+      - name: Run PQC single HTTPS server and signed gem test
+        run: |
+          ../rubygems/script/run_https_server.rb -s &
+          sleep 3
+          script/test_signed_gems.sh -s
